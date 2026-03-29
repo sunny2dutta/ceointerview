@@ -27,11 +27,43 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Authenticate to Google Cloud
+      - name: Resolve Google Cloud auth mode
+        id: auth-mode
+        env:
+          WORKLOAD_IDENTITY_PROVIDER: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          CREDENTIALS_JSON: ${{ secrets.GCP_CREDENTIALS_JSON }}
+        run: |
+          if [ -n "${WORKLOAD_IDENTITY_PROVIDER}" ] && [ -n "${SERVICE_ACCOUNT}" ] && [ -z "${CREDENTIALS_JSON}" ]; then
+            echo "mode=wif" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          if [ -z "${WORKLOAD_IDENTITY_PROVIDER}" ] && [ -z "${SERVICE_ACCOUNT}" ] && [ -n "${CREDENTIALS_JSON}" ]; then
+            echo "mode=json" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+
+          if [ -n "${WORKLOAD_IDENTITY_PROVIDER}" ] || [ -n "${SERVICE_ACCOUNT}" ] || [ -n "${CREDENTIALS_JSON}" ]; then
+            echo "Configure exactly one auth mode: either both GCP_WORKLOAD_IDENTITY_PROVIDER + GCP_SERVICE_ACCOUNT, or GCP_CREDENTIALS_JSON." >&2
+            exit 1
+          fi
+
+          echo "Missing Google Cloud auth configuration. Set either WIF secrets or GCP_CREDENTIALS_JSON." >&2
+          exit 1
+
+      - name: Authenticate to Google Cloud with Workload Identity
         uses: google-github-actions/auth@v2
+        if: steps.auth-mode.outputs.mode == 'wif'
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Authenticate to Google Cloud with service account JSON
+        uses: google-github-actions/auth@v2
+        if: steps.auth-mode.outputs.mode == 'json'
+        with:
+          credentials_json: ${{ secrets.GCP_CREDENTIALS_JSON }}
 
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v2

@@ -142,6 +142,7 @@ Add these as GitHub Actions repository secrets:
 
 - `GCP_WORKLOAD_IDENTITY_PROVIDER`
 - `GCP_SERVICE_ACCOUNT`
+- `GCP_CREDENTIALS_JSON`
 - `DATABASE_URL`
 
 Example `DATABASE_URL`:
@@ -166,6 +167,23 @@ You also need a workload identity pool + provider that trusts your GitHub repo. 
 
 - the provider resource name in `GCP_WORKLOAD_IDENTITY_PROVIDER`
 - the deployer service account email in `GCP_SERVICE_ACCOUNT`
+
+### Quick fallback auth option
+
+If you have not set up Workload Identity Federation yet, you can use a service account key instead.
+
+In that case:
+
+- set `GCP_CREDENTIALS_JSON` to the full JSON key contents
+- leave `GCP_WORKLOAD_IDENTITY_PROVIDER` empty
+- leave `GCP_SERVICE_ACCOUNT` empty
+
+The workflow now supports either:
+
+- WIF mode: `GCP_WORKLOAD_IDENTITY_PROVIDER` + `GCP_SERVICE_ACCOUNT`
+- JSON mode: `GCP_CREDENTIALS_JSON`
+
+Do not set both modes at the same time.
 
 ## Frontend
 
