@@ -1,0 +1,58 @@
+name: Deploy Backend
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-backend.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  GCP_REGION: ${{ vars.GCP_REGION }}
+  CLOUD_RUN_SERVICE: ${{ vars.CLOUD_RUN_SERVICE }}
+  CLOUD_SQL_CONNECTION_NAME: ${{ vars.CLOUD_SQL_CONNECTION_NAME }}
+  GCS_BUCKET_NAME: ${{ vars.GCS_BUCKET_NAME }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ env.GCP_PROJECT_ID }}
+
+      - name: Validate deploy configuration
+        run: |
+          test -n "${GCP_PROJECT_ID}"
+          test -n "${GCP_REGION}"
+          test -n "${CLOUD_RUN_SERVICE}"
+          test -n "${CLOUD_SQL_CONNECTION_NAME}"
+          test -n "${GCS_BUCKET_NAME}"
+          test -n "${{ secrets.DATABASE_URL }}"
+
+      - name: Deploy FastAPI service to Cloud Run
+        run: |
+          gcloud run deploy "${CLOUD_RUN_SERVICE}" \
+            --project "${GCP_PROJECT_ID}" \
+            --region "${GCP_REGION}" \
+            --source backend \
+            --allow-unauthenticated \
+            --add-cloudsql-instances "${CLOUD_SQL_CONNECTION_NAME}" \
+            --set-env-vars "GOOGLE_CLOUD_PROJECT=${GCP_PROJECT_ID},GCS_BUCKET_NAME=${GCS_BUCKET_NAME},USE_GCS=true,ENABLE_PLACEHOLDER_TTS=true,DATABASE_URL=${{ secrets.DATABASE_URL }}"

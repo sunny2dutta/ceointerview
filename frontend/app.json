@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "CEO Interview Coach",
+    "slug": "ceo-interview-coach",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Record your interview answers for evaluation."
+      }
+    },
+    "android": {
+      "permissions": [
+        "RECORD_AUDIO"
+      ],
+      "package": "com.ceointerviewcoach.app"
+    }
+  }
+}
